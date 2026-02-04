@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EREMOS - World Setting</title>
+    <!-- 리액트 및 필요한 라이브러리들 불러오기 -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 구글 폰트 및 커스텀 스타일 */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@300;400;700&family=Oregano&family=Gamja+Flower&display=swap');
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: black;
+            color: #e5e7eb;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .serif-font { font-family: 'Noto Serif KR', serif; }
+        .text-shadow { text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8); }
+
+        .map-pin {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background-color: rgba(245, 158, 11, 0.4);
+            border: 2px solid rgba(245, 158, 11, 0.8);
+            cursor: pointer;
+            transform: translate(-100%, -50%);
+        }
+        .map-pin:hover {
+            background-color: rgba(245, 158, 11, 0.8);
+            border-color: rgba(251, 191, 36, 1);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.9);
+            transform: translate(-100%, -50%) scale(1.2);
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1a1a1a; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const Icons = {
+            Map: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>,
+            Sword: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line></svg>,
+            Home: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>,
+            X: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        };
+
+        const regions = [
+            { id: 'akros', name: '아크로스 (Akros)', desc: '북서쪽에 위치한 험준한 산악 지대. 텔리시엘이 지배하고 있으며, 항상 낮처럼 밝다.', pos: { top: '18.3%', left: '23.3%' } },
+            { id: 'umvale', name: '움배일 (Umvale)', desc: '북부 중앙의 좁은 평야 지대. 아스테론이 지배하고 있으며, 항상 밤처럼 어둡다. 워더 말고는 마물이 없다.', pos: { top: '37.5%', left: '35.3%' } },
+            { id: 'lophia', name: '로피아 (Lophia)', desc: '북동부의 강을 낀 넓은 평야 지대. 마네모가 지배하고 있으며, 주민들이 저항 의지를 잃어 범죄자가 가득하다.', pos: { top: '31%', left: '65.5%' } },
+            { id: 'tangloot', name: '탱글룻 (Tangloot)', desc: '대륙 중앙을 가로지르는 거대한 숲. 엘레라그실이 지배하고 있으며, 동식물이 가장 다양하게 많이 분포하고 있다.', pos: { top: '60.5%', left: '43.5%' } },
+            { id: 'agonos', name: '애고노스 (Agonos)', desc: '남서부의 황무지이자 죽음의 땅. 에우랄레나가 지배하고 있으며, 근처만 가도 목숨이 위험하다.', pos: { top: '62%', left: '17%' } },
+            { id: 'eutopos', name: '유토포스 (Eutopos)', desc: '동부 평야 지대. 네프라티스가 지배하고 있으며, 주민들은 감정을 빼앗겨 인형처럼 보인다.', pos: { top: '50.8%', left: '69.2%' } },
+            { id: 'tiabay', name: '티아배이 (Tiabay)', desc: '남동부 넓은 평야 및 해안 지대. 해그니어가 지배하고 있으며, 인간보다 비게터가 더 많다.', pos: { top: '72.5%', left: '68%' } },
+        ];
+
+        const characterData = {
+            human: [
+                { name: "루카스", role: "기사", desc: "꺾여버린 인류의 검. 원래는 용감하고 성실했다.", stat: "근력 A | 민첩 B | 지능 C | 마력 E | 내구 A", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proLuc.png" },
+                { name: "리한나", role: "격투가", desc: "그저 주먹질이 좋은 여인. 먹는 것도 좋아함.", stat: "근력 B | 민첩 A | 지능 D | 마력 E | 내구 A", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proLih.png" },
+                { name: "빅터", role: "발명가", desc: "뭐든 척척 만들어내는 대장장이? 발명가? 늘 자신감이 넘친다.", stat: "근력 A | 민첩 D | 지능 A | 마력 B | 내구 B", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proVic.png" },
+                { name: "린", role: "마법사", desc: "답답한 게 제일 싫은 자칭 차분한 마법사.", stat: "근력 E | 민첩 D | 지능 A | 마력 A | 내구 E", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proRin.png" },
+                { name: "크리스", role: "사제", desc: "치료보단 공격, 자선보단 대가가 좋은 남자. 돈 없으면 치료도 없다.", stat: "근력 B | 민첩 C | 지능 B | 마력 A | 내구 B", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proChr.png" },
+                { name: "클레리", role: "신관", desc: "신실한... ...", stat: "근력 D | 민첩 E | 지능 B | 마력 A | 내구 E", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proCla.png" },
+                { name: "단테", role: "암살자", desc: "그저 남을 웃기고 싶은 청년.", stat: "근력 B | 민첩 A | 지능 B | 마력 D | 내구 C", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proDan.png" }
+            ],
+            outer: [
+                { name: "텔리시엘", role: "아크로스의 지배자", desc: "게으른 것은 죄악이라 생각한다.", stat: "근력 A | 민첩 C | 지능 S | 마력 SS | 내구 SS", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proTel.png" },
+                { name: "네프라티스", role: "유토포스의 지배자", desc: "인간의 감정을 먹어치우는 괴이한 존재. 온갖 감정이 뒤엉켜 매우 불안정하다.", stat: "근력 C | 민첩 D | 지능 D | 마력 SS | 내구 SS", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proNef.png" },
+                { name: "아스테론", role: "움배일의 지배자", desc: "어둠 속에 모든 것을 감추는 자. 그 진의는...", stat: "근력 S | 민첩 A | 지능 B | 마력 SS | 내구 S", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proAst.png" },
+                { name: "마네모", role: "로피아의 지배자", desc: "인내만이 미덕. 모든 것을 참는다.", stat: "근력 E | 민첩 E | 지능 C | 마력 SS | 내구 SSS", img: "https://raw.githubusercontent.com/Crame-mj/Erem/heads/main/proMan.png" },
+                { name: "엘레라그실", role: "탱글룻의 지배자", desc: "죽음은 이유와 때를 불문하고 슬픈 것이라 여긴다.", stat: "근력 A | 민첩 C | 지능 B | 마력 SS | 내구 SS", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proEll.png" },
+                { name: "해그니어", role: "티아배이의 지배자", desc: "생명의 탄생은 숭고하지만 그 과정은 더럽다 생각하는 아이러니.", stat: "근력 D | 민첩 SS | 지능 S | 마력 SS | 내구 D", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proHae.png" },
+                { name: "에우랄레나", role: "애고노스의 지배자", desc: "삶은 고통이니 죽음만이 구원이라 믿는다.", stat: "근력 B | 민첩 A | 지능 A | 마력 SSS | 내구 C", img: "https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/proEur.png" }
+            ]
+        };
+
+        const monsters = [
+            { name: "스켈레톤", rank: "E급", desc: "엘레라그실의 열매를 먹은 뒤 죽지 못한 채 이성을 잃은 마물. 원래 인간이었다." },
+            { name: "허스크", rank: "D급", desc: "네프라티스의 힘에 오래 노출되어 탄생한 마물. 원래 인간이었다." },
+            { name: "서베일런트", rank: "C급", desc: "텔리시엘이 인간의 감시를 위해 만든 마물. 고통을 주는 빛을 발산한다." },
+            { name: "워더", rank: "C급", desc: "아스테론이 인간을 움배일에 가두기 위해 만든 마물. 오직 움배일에만 존재한다." },
+            { name: "비게터", rank: "B급", desc: "해그니어가 만든 마물. 원래 인간이었다. 이성을 잃고 뭐든 잡아먹으며 끊임없이 자손을 낳는다." },
+            { name: "프레데터", rank: "A급", desc: "엘레라그실이 숲을 지키기 위해 만든 마물." }
+        ];
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('main');
+            const [charSubTab, setCharSubTab] = useState('human');
+            const [selectedRegion, setSelectedRegion] = useState(null);
+
+            const bgStyle = {
+                backgroundImage: `url('https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/webback.png')`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundAttachment: 'fixed',
+            };
+
+            const renderContent = () => {
+                switch(activeTab) {
+                    case 'main':
+                        return (
+                            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center animate-fadeIn">
+                                <h1 className="text-8xl md:text-9xl font-bold mb-8 text-shadow tracking-widest text-[#9ca3af]" style={{ fontFamily: "'Oregano', cursive" }}>EREMOS</h1>
+                                <p className="text-xl md:text-3xl mb-8 max-w-3xl text-shadow font-light whitespace-pre-line leading-relaxed text-[#9ca3af]" style={{ fontFamily: "'Gamja Flower', cursive" }}>
+                                    {`치솟던 탑은 무너졌고,\n오만했던 이름들은 흙먼지에 묻혔다.\n우리는 더 이상, \n하늘을 올려다보지 못했다.`}
+                                </p>
+                            </div>
+                        );
+                    case 'region':
+                        return (
+                            <div className="flex flex-col items-center animate-fadeIn w-full">
+                                <h2 className="text-4xl text-amber-500 mb-8 serif-font text-shadow">World Map</h2>
+                                <div className="relative w-full max-w-5xl bg-black/50 p-1 rounded-xl border border-amber-800/50 shadow-2xl overflow-hidden">
+                                    <img src="https://raw.githubusercontent.com/Crame-mj/Erem/refs/heads/main/webmap.png" alt="Map" className="w-full h-auto block opacity-90" />
+                                    {regions.map((region) => (
+                                        <div key={region.id} className="absolute map-pin w-4 h-4 md:w-5 md:h-5 rounded-full flex items-center justify-center shadow-lg" style={region.pos} onClick={() => setSelectedRegion(region)}>
+                                            <div className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse"></div>
+                                        </div>
+                                    ))}
+                                </div>
+                                {selectedRegion && (
+                                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setSelectedRegion(null)}>
+                                        <div className="bg-zinc-900 border-2 border-amber-700 rounded-xl p-8 max-w-md w-full animate-fadeIn" onClick={e => e.stopPropagation()}>
+                                            <button onClick={() => setSelectedRegion(null)} className="absolute top-4 right-4 text-gray-500"><Icons.X /></button>
+                                            <h3 className="text-2xl font-bold text-amber-500 mb-4 serif-font border-b border-amber-900/50 pb-3">{selectedRegion.name}</h3>
+                                            <p className="text-gray-300 leading-relaxed text-lg">{selectedRegion.desc}</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    case 'character':
+                        return (
+                            <div className="w-full max-w-6xl animate-fadeIn">
+                                <h2 className="text-4xl text-amber-500 mb-6 text-center serif-font text-shadow">Characters</h2>
+                                <div className="flex justify-center gap-4 mb-10">
+                                    <button onClick={() => setCharSubTab('human')} className={`px-6 py-2 rounded-lg font-bold border ${charSubTab === 'human' ? 'bg-purple-700 border-purple-500 text-white' : 'bg-zinc-900 border-zinc-700 text-zinc-500'}`}>HUMAN</button>
+                                    <button onClick={() => setCharSubTab('outer')} className={`px-6 py-2 rounded-lg font-bold border ${charSubTab === 'outer' ? 'bg-amber-600 border-amber-500 text-white' : 'bg-zinc-900 border-zinc-700 text-zinc-500'}`}>OUTER</button>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {characterData[charSubTab].map((char, idx) => (
+                                        <div key={idx} className="bg-zinc-900/80 border border-zinc-800 p-6 rounded-lg hover:border-amber-600 transition-all shadow-lg flex flex-col gap-4 group overflow-hidden">
+                                            <div className="flex gap-4 items-center">
+                                                <div className="w-16 h-16 bg-zinc-800 rounded-full flex items-center justify-center border-2 border-zinc-700 group-hover:border-amber-500 overflow-hidden shrink-0">
+                                                    {char.img ? <img src={char.img} className="w-full h-full object-cover" /> : <Icons.User />}
+                                                </div>
+                                                <div>
+                                                    <h3 className="text-xl font-bold text-gray-100">{char.name}</h3>
+                                                    <span className={`text-xs font-bold uppercase ${charSubTab === 'human' ? 'text-purple-400' : 'text-amber-500'}`}>{char.role}</span>
+                                                </div>
+                                            </div>
+                                            <div className="border-t border-zinc-800 pt-3">
+                                                <p className="text-gray-400 text-sm mb-3 italic h-12 overflow-hidden leading-relaxed">"{char.desc}"</p>
+                                                <div className={`inline-block px-3 py-1 rounded text-[10px] font-bold border ${charSubTab === 'human' ? 'bg-purple-950/20 text-purple-400 border-purple-900/30' : 'bg-amber-950/20 text-amber-400 border-amber-900/30'}`}>{char.stat}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    case 'monster':
+                        return (
+                            <div className="w-full max-w-6xl animate-fadeIn">
+                                <h2 className="text-4xl text-red-600 mb-8 text-center serif-font text-shadow">Monstropedia</h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    {monsters.map((mon, idx) => (
+                                        <div key={idx} className="bg-red-950/10 border border-red-900/30 p-5 rounded-lg hover:bg-red-950/20 hover:border-red-600 transition-all group">
+                                            <div className="flex justify-between items-start mb-3">
+                                                <h3 className="text-xl font-bold text-red-200 group-hover:text-red-500">{mon.name}</h3>
+                                                <span className="bg-red-900 text-red-100 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">{mon.rank}</span>
+                                            </div>
+                                            <p className="text-gray-400 text-sm leading-relaxed border-t border-red-900/20 pt-3">{mon.desc}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    default: return null;
+                }
+            };
+
+            return (
+                <div className="min-h-screen text-gray-200 relative selection:bg-amber-900 selection:text-white">
+                    <div className="fixed inset-0 bg-black/75 z-0"></div>
+                    <div className="fixed inset-0 z-[-1]" style={bgStyle}></div>
+                    <nav className="sticky top-0 z-40 w-full bg-black/90 backdrop-blur-xl border-b border-zinc-800">
+                        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                            <div className="cursor-pointer" onClick={() => setActiveTab('main')}>
+                                <span className="text-2xl font-black text-amber-500 serif-font border-l-4 border-amber-600 pl-3">EREMOS</span>
+                            </div>
+                            <div className="flex space-x-2 md:space-x-6">
+                                {[{id:'main',icon:<Icons.Home/>,label:'Main'},{id:'region',icon:<Icons.Map/>,label:'World'},{id:'character',icon:<Icons.User/>,label:'Characters'},{id:'monster',icon:<Icons.Sword/>,label:'Monsters'}].map(tab => (
+                                    <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-bold transition-all ${activeTab === tab.id ? (tab.id === 'monster' ? 'bg-red-900/30 text-red-400 ring-1 ring-red-500/50' : 'bg-amber-900/30 text-amber-400 ring-1 ring-amber-500/50') : 'text-zinc-500 hover:text-zinc-200'}`}>
+                                        {tab.icon} <span className="hidden sm:inline">{tab.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </nav>
+                    <main className="relative z-10 container mx-auto px-4 py-12 flex flex-col items-center min-h-[calc(100vh-8rem)]">
+                        {renderContent()}
+                    </main>
+                    <footer className="relative z-10 py-10 text-center text-zinc-600 text-xs bg-black/90 border-t border-zinc-900">
+                        <p>© 2024 EREMOS PROJECT. DESIGNED FOR STORYTELLERS.</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
